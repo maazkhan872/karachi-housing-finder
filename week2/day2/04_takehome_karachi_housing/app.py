@@ -146,11 +146,24 @@ elif active_view == "3. Honest EDA Charts (Task 4)":
         "there costs more. The bars start at zero, so a bar twice as tall really is twice the price."
     )
 
-    # TODO (Task 4b): Bar Chart 2 — Median Price by Bedrooms (2 Bed, 3 Bed, 4 Bed, 5 Bed; start y-axis at 0!)
-    # Hint:
-    #   median_by_bed = listings_df.groupby("bedrooms", as_index=False)["price_crore"].median()
-    #   median_by_bed["bed_label"] = median_by_bed["bedrooms"].astype(str) + " Bed"
-
+        # Added by Maaz: Chart 2 - median price by bedrooms (2, 3, 4, 5 Bed), y-axis starts at 0
+    median_by_bed = listings_df.groupby("bedrooms", as_index=False)["price_crore"].median()
+    median_by_bed["bed_label"] = median_by_bed["bedrooms"].astype(str) + " Bed"
+    bed_order = [f"{n} Bed" for n in sorted(median_by_bed["bedrooms"].unique())]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    sns.barplot(data=median_by_bed, x="bed_label", y="price_crore", order=bed_order, color="#3b6ea5", ax=ax)
+    ax.set_ylim(0, median_by_bed["price_crore"].max() * 1.2)
+    ax.set_title("Median Price by Bedrooms")
+    ax.set_xlabel("Bedrooms")
+    ax.set_ylabel("Median price (PKR Crore)")
+    for container in ax.containers:
+        ax.bar_label(container, fmt="%.1f", padding=3)
+    st.pyplot(fig)
+    plt.close(fig)
+    st.info(
+        "**How to read:** Each bar is one bedroom count. Taller means the typical home with that many "
+        "bedrooms costs more. The bars start at zero, so heights can be compared fairly."
+    )
     # TODO (Task 4c): Scatter Plot 3 — Area (Sq Ft) vs Price (PKR Crore), colored by Neighborhood
     # Hint:
     #   fig, ax = plt.subplots(figsize=(10, 4.5))
