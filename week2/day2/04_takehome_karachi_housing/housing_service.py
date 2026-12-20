@@ -62,6 +62,26 @@ def _attach_areas(listings_df: pd.DataFrame, areas_df: pd.DataFrame) -> pd.DataF
     return attached
 
 
+# Added by Maaz: drop prices <= 0 (-2.5), then outliers above Q3 + 1.5*IQR (999.0)
+def _drop_bad_prices(listings_df: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
+    """Drop impossible prices (<= 0), then outliers above Q3 + 1.5 * IQR.
+
+    The IQR limit is computed after the impossible prices are removed so that a
+    negative typo cannot pull Q1 down and distort the limit.
+    Returns (filtered_df, negative_prices_dropped, outlier_prices_dropped).
+    """
+    positive = listings_df[listings_df["price_crore"] > 0]
+    negative_dropped = len(listings_df) - len(positive)
+
+    q1 = positive["price_crore"].quantile(0.25)
+    q3 = positive["price_crore"].quantile(0.75)
+    upper_limit = q3 + 1.5 * (q3 - q1)
+
+    inliers = positive[positive["price_crore"] <= upper_limit]
+    outliers_dropped = len(positive) - len(inliers)
+    return inliers, negative_dropped, outliers_dropped
+
+
 def run_housing_etl(
     areas_df: pd.DataFrame,
     raw_listings_df: pd.DataFrame,
