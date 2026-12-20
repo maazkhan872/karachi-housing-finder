@@ -128,12 +128,19 @@ def run_housing_etl(
     return clean, report
 
 def query_all_listings(db_path: Path) -> pd.DataFrame:
-    """Task 2a: Return all clean listings joined with neighborhood `zone` from SQLite."""
-    # TODO (Task 2a): INNER JOIN listings l + areas a ON l.area_id = a.area_id
-    # Hint:
-    #   Select l.listing_id, l.title, a.area_name, a.zone, l.bedrooms, l.baths, l.sqft, l.price_crore, l.year_built
-    #   Order by l.listing_id ASC and return pd.read_sql_query(sql, conn).
-    raise NotImplementedError("Task 2a: Implement query_all_listings() in housing_service.py")
+        # Edited by Maaz: INNER JOIN listings + areas on area_id, ordered by listing_id
+    sql = """
+        SELECT l.listing_id, l.title, a.area_name, a.zone,
+               l.bedrooms, l.baths, l.sqft, l.price_crore, l.year_built
+        FROM listings AS l
+        INNER JOIN areas AS a ON l.area_id = a.area_id
+        ORDER BY l.listing_id ASC
+    """
+    conn = sqlite3.connect(db_path)
+    try:
+        return pd.read_sql_query(sql, conn)
+    finally:
+        conn.close()
 
 
 def query_area_summary(db_path: Path, min_listings: int = 1) -> pd.DataFrame:
