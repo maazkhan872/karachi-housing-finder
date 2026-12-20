@@ -44,6 +44,23 @@ def _remove_duplicate_listings(listings_df: pd.DataFrame) -> pd.DataFrame:
     """Keep the first row of every listing_id (the portal re-posted H101)."""
     return listings_df.drop_duplicates(subset=["listing_id"], keep="first")
 
+# Added by Maaz: area_raw is messy (" dha phase 6 ", "DHA-6"), so clean it with AREA_MAP and attach area_id
+def _attach_areas(listings_df: pd.DataFrame, areas_df: pd.DataFrame) -> pd.DataFrame:
+    """Standardise area_raw into area_name and attach the matching area_id.
+
+    Raises ValueError if a spelling is not in AREA_MAP or has no row in areas_df,
+    so a new alias can never silently drop listings.
+    """
+    attached = listings_df.copy()
+    attached["area_name"] = attached["area_raw"].astype(str).str.strip().str.lower().map(AREA_MAP)
+    area_lookup = dict(zip(areas_df["area_name"], areas_df["area_id"]))
+    attached["area_id"] = attached["area_name"].map(area_lookup)
+
+    unmapped = attached.loc[attached["area_id"].isna(), "area_raw"].unique().tolist()
+    if unmapped:
+        raise ValueError(f"Unmapped neighborhood spellings, add them to AREA_MAP: {unmapped}")
+    return attached
+
 
 def run_housing_etl(
     areas_df: pd.DataFrame,
