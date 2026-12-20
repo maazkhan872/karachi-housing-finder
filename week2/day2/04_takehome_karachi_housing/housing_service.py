@@ -185,25 +185,26 @@ def find_similar_homes(
     target_price_crore: float,
     top_n: int = 5,
 ) -> pd.DataFrame:
-    """
-    Task 3: Rank the closest matching Karachi homes by [bedrooms, sqft, price_crore].
-    Uses min-max scaling (0..1) + Euclidean distance (`np.linalg.norm(home_vec - target_vec)`).
-    """
-    # TODO (Task 3): Implement min-max scaling + Euclidean distance matching
-    # Hints:
-    #   1. Convert MATCH_FEATURE_COLS to a 2D float NumPy array:
-    #        raw_matrix = listings_df[MATCH_FEATURE_COLS].to_numpy(dtype=np.float64)
-    #   2. Min-max scale columns to 0..1:
-    #        col_min = raw_matrix.min(axis=0)
-    #        col_max = raw_matrix.max(axis=0)
-    #        safe_span = np.where(col_max - col_min == 0, 1.0, col_max - col_min)
-    #        norm_matrix = (raw_matrix - col_min) / safe_span
-    #   3. Scale target vector with the EXACT same col_min and safe_span:
-    #        target_raw = np.array([float(target_bedrooms), float(target_sqft), float(target_price_crore)])
-    #        target_norm = (target_raw - col_min) / safe_span
-    #   4. Compute distance per home: dist = float(np.linalg.norm(norm_matrix[i] - target_norm))
-    #   5. Convert distance to 0..100% match score:
-    #        max_dist = float(np.sqrt(len(MATCH_FEATURE_COLS)))
-    #        match_pct = round(max(0.0, 1.0 - dist / max_dist) * 100, 1)
-    #   6. Attach `ranked["match_pct"] = match_scores`, sort descending, return `.head(top_n)`.
-    raise NotImplementedError("Task 3: Implement find_similar_homes() in housing_service.py")
+       # Edited by Maaz: scale features 0..1, scale the target the same way, rank by Euclidean distance
+    # 1. Min-max scale bedrooms, sqft and price_crore so sqft does not drown out bedrooms
+    raw_matrix = listings_df[MATCH_FEATURE_COLS].to_numpy(dtype=np.float64)
+    col_min = raw_matrix.min(axis=0)
+    col_max = raw_matrix.max(axis=0)
+    safe_span = np.where(col_max - col_min == 0, 1.0, col_max - col_min)
+    norm_matrix = (raw_matrix - col_min) / safe_span
+
+    # 2. Scale the buyer's target with the exact same col_min and safe_span
+    target_raw = np.array([float(target_bedrooms), float(target_sqft), float(target_price_crore)])
+    target_norm = (target_raw - col_min) / safe_span
+
+    # 3. Euclidean distance per home, converted to a 0..100% match score
+    max_dist = float(np.sqrt(len(MATCH_FEATURE_COLS)))
+    match_scores = []
+    for home_vec in norm_matrix:
+        dist = float(np.linalg.norm(home_vec - target_norm))
+        match_scores.append(round(max(0.0, 1.0 - dist / max_dist) * 100, 1))
+
+    ranked = listings_df.copy()
+    ranked["match_pct"] = match_scores
+    ranked = ranked.sort_values("match_pct", ascending=False)
+    return ranked.head(top_n)
