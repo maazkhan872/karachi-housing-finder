@@ -25,6 +25,25 @@ AREA_MAP = {
 
 MATCH_FEATURE_COLS = ["bedrooms", "sqft", "price_crore"]
 
+# Added by Maaz: final column list, so the saved table always has the same columns in the same order
+CLEAN_COLUMNS = [
+    "listing_id",
+    "title",
+    "area_id",
+    "area_name",
+    "bedrooms",
+    "baths",
+    "sqft",
+    "price_crore",
+    "year_built",
+]
+
+
+# Added by Maaz: H101 appears twice, so keep only the first row of each listing_id
+def _remove_duplicate_listings(listings_df: pd.DataFrame) -> pd.DataFrame:
+    """Keep the first row of every listing_id (the portal re-posted H101)."""
+    return listings_df.drop_duplicates(subset=["listing_id"], keep="first")
+
 
 def run_housing_etl(
     areas_df: pd.DataFrame,
