@@ -164,13 +164,19 @@ def query_area_summary(db_path: Path, min_listings: int = 1) -> pd.DataFrame:
 
 
 def query_empty_areas(db_path: Path) -> pd.DataFrame:
-    """Task 2c: LEFT JOIN + WHERE l.listing_id IS NULL to find areas with zero listings."""
-    # TODO (Task 2c): Find neighborhoods in LEFT table (`areas a`) with NO matching rows in `listings l`
-    # Hint:
-    #   FROM areas a LEFT JOIN listings l ON a.area_id = l.area_id WHERE l.listing_id IS NULL;
-    #   Should return Bahria Town!
-    raise NotImplementedError("Task 2c: Implement query_empty_areas() in housing_service.py")
-
+        # Edited by Maaz: LEFT JOIN + IS NULL finds areas with zero listings (Bahria Town)
+    sql = """
+        SELECT a.area_id, a.area_name, a.zone
+        FROM areas AS a
+        LEFT JOIN listings AS l ON a.area_id = l.area_id
+        WHERE l.listing_id IS NULL
+        ORDER BY a.area_name ASC
+    """
+    conn = sqlite3.connect(db_path)
+    try:
+        return pd.read_sql_query(sql, conn)
+    finally:
+        conn.close()
 
 def find_similar_homes(
     listings_df: pd.DataFrame,
