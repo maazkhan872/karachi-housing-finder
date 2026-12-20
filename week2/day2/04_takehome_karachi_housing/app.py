@@ -117,21 +117,34 @@ elif active_view == "2. Neighborhood SQL Explorer":
 
 elif active_view == "3. Honest EDA Charts (Task 4)":
     st.subheader("Karachi Housing Market Charts")
-    st.info("Complete **Task 4** below inside `app.py` to render all 3 honest charts + 'How to read' boxes!")
+   
 
     # =========================================================================
     # STUDENT TASK 4 WORKSPACE (Fill in the 3 charts below!)
     # =========================================================================
     sns.set_theme(style="whitegrid")
 
-    # TODO (Task 4a): Bar Chart 1 — Median Price (PKR Crore) by Neighborhood (start y-axis at 0!)
-    # Hint:
-    #   median_by_area = listings_df.groupby("area_name", as_index=False)["price_crore"].median().sort_values("price_crore", ascending=False)
-    #   fig, ax = plt.subplots(figsize=(6, 4))
-    #   sns.barplot(data=median_by_area, x="area_name", y="price_crore", hue="area_name", legend=False, ax=ax)
-    #   ax.set_ylim(0, median_by_area["price_crore"].max() * 1.2)
-    #   st.pyplot(fig); plt.close(fig)
-    #   st.info("**How to read:** ...")
+        # Added by Maaz: Chart 1 - median price by neighborhood, y-axis starts at 0, value labels on bars
+    median_by_area = (
+        listings_df.groupby("area_name", as_index=False)["price_crore"]
+        .median()
+        .sort_values("price_crore", ascending=False)
+    )
+    fig, ax = plt.subplots(figsize=(7, 4))
+    sns.barplot(data=median_by_area, x="area_name", y="price_crore", color="#3b6ea5", ax=ax)
+    ax.set_ylim(0, median_by_area["price_crore"].max() * 1.2)
+    ax.set_title("Median Price by Neighborhood")
+    ax.set_xlabel("Neighborhood")
+    ax.set_ylabel("Median price (PKR Crore)")
+    ax.tick_params(axis="x", rotation=20)
+    for container in ax.containers:
+        ax.bar_label(container, fmt="%.1f", padding=3)
+    st.pyplot(fig)
+    plt.close(fig)
+    st.info(
+        "**How to read:** Each bar is one neighborhood. A taller bar means the typical (middle) home "
+        "there costs more. The bars start at zero, so a bar twice as tall really is twice the price."
+    )
 
     # TODO (Task 4b): Bar Chart 2 — Median Price by Bedrooms (2 Bed, 3 Bed, 4 Bed, 5 Bed; start y-axis at 0!)
     # Hint:
