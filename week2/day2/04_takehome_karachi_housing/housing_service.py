@@ -144,13 +144,23 @@ def query_all_listings(db_path: Path) -> pd.DataFrame:
 
 
 def query_area_summary(db_path: Path, min_listings: int = 1) -> pd.DataFrame:
-    """Task 2b: INNER JOIN + GROUP BY + parameterized HAVING COUNT(l.listing_id) >= ?."""
-    # TODO (Task 2b): Summarize listings count, ROUND(AVG(l.price_crore), 2), and ROUND(AVG(l.sqft), 0) per area
-    # Hint:
-    #   GROUP BY a.area_name, a.zone
-    #   HAVING COUNT(l.listing_id) >= ?   (pass params=(min_listings,) — never f-strings!)
-    #   ORDER BY avg_price_crore DESC
-    raise NotImplementedError("Task 2b: Implement query_area_summary() in housing_service.py")
+        # Edited by Maaz: INNER JOIN + GROUP BY area, keep areas with at least min_listings (parameterized HAVING)
+    sql = """
+        SELECT a.area_name, a.zone,
+               COUNT(l.listing_id) AS listings_count,
+               ROUND(AVG(l.price_crore), 2) AS avg_price_crore,
+               ROUND(AVG(l.sqft), 0) AS avg_sqft
+        FROM areas AS a
+        INNER JOIN listings AS l ON l.area_id = a.area_id
+        GROUP BY a.area_name, a.zone
+        HAVING COUNT(l.listing_id) >= ?
+        ORDER BY avg_price_crore DESC
+    """
+    conn = sqlite3.connect(db_path)
+    try:
+        return pd.read_sql_query(sql, conn, params=(min_listings,))
+    finally:
+        conn.close()
 
 
 def query_empty_areas(db_path: Path) -> pd.DataFrame:
