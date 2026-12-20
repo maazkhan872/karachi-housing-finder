@@ -87,31 +87,26 @@ def run_housing_etl(
     raw_listings_df: pd.DataFrame,
     db_path: Path,
 ) -> tuple[pd.DataFrame, dict]:
-    """
-    Task 1: Build a repeatable (idempotent) ETL pipeline.
-      - Input:  untouched areas_df (6 rows) and raw_listings_df (23 rows)
-      - Output: (clean_df with 20 rows, report dict) + SQLite DB + quality_report.json
-    """
-    # TODO (Task 1): Implement cleaning + SQLite load + quality_report.json
-    # Hints:
-    #   1. Copy raw_listings_df and track report = {"raw_listings": len(raw_listings_df)}
-    #   2. Remove duplicate listing_id:
-    #        clean = clean.drop_duplicates(subset=["listing_id"])
-    #        report["duplicates_removed"] = ...
-    #   3. Normalize area_raw -> area_name using AREA_MAP, then attach area_id:
-    #        clean["area_name"] = clean["area_raw"].astype(str).str.strip().str.lower().map(AREA_MAP)
-    #        area_lookup = dict(zip(areas_df["area_name"], areas_df["area_id"]))
-    #        clean["area_id"] = clean["area_name"].map(area_lookup)
-    #   4. Drop impossible negative/zero prices (price_crore <= 0) and log report["negative_prices_dropped"]
-    #   5. Compute IQR upper limit (q1 = quantile(0.25), q3 = quantile(0.75), upper = q3 + 1.5 * (q3 - q1)),
-    #      drop rows where price_crore > upper, and log report["outlier_prices_dropped"]
-    #   6. Do NOT call blind clean.dropna()! Log report["missing_year_built_kept"] and report["clean_listings"]
-    #   7. Keep columns:
-    #        ["listing_id", "title", "area_id", "area_name", "bedrooms", "baths", "sqft", "price_crore", "year_built"]
-    #   8. Save `areas` and `listings` tables to SQLite (`if_exists="replace", index=False`)
-    #      and write `quality_report.json` in `db_path.parent`.
-    raise NotImplementedError("Task 1: Implement run_housing_etl() in housing_service.py")
+        # Edited by Maaz: replaced the starter TODO with the real cleaning steps
+    report: dict = {"raw_listings": len(raw_listings_df)}
 
+    deduped = _remove_duplicate_listings(raw_listings_df)
+    report["duplicates_removed"] = len(raw_listings_df) - len(deduped)
+
+    with_areas = _attach_areas(deduped, areas_df)
+
+    priced, negative_dropped, outliers_dropped = _drop_bad_prices(with_areas)
+    report["negative_prices_dropped"] = negative_dropped
+    report["outlier_prices_dropped"] = outliers_dropped
+
+    # year_built is optional: blank values stay as NULL instead of dropping the home.
+    clean = priced[CLEAN_COLUMNS].copy()
+    clean["year_built"] = clean["year_built"].astype("Int64")
+    clean = clean.reset_index(drop=True)
+    report["missing_year_built_kept"] = int(clean["year_built"].isna().sum())
+    report["clean_listings"] = len(clean)
+
+    return clean, report
 
 def query_all_listings(db_path: Path) -> pd.DataFrame:
     """Task 2a: Return all clean listings joined with neighborhood `zone` from SQLite."""
