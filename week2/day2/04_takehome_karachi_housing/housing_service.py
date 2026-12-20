@@ -82,6 +82,23 @@ def _drop_bad_prices(listings_df: pd.DataFrame) -> tuple[pd.DataFrame, int, int]
     return inliers, negative_dropped, outliers_dropped
 
 
+# Added by Maaz: save the clean tables to SQLite (replace) and write quality_report.json next to the DB
+def _save_outputs(areas_df: pd.DataFrame, clean_df: pd.DataFrame, report: dict, db_path: Path) -> None:
+    """Replace the areas/listings tables and write quality_report.json next to the database."""
+    db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    conn = sqlite3.connect(db_path)
+    try:
+        areas_df.to_sql("areas", conn, if_exists="replace", index=False)
+        clean_df.to_sql("listings", conn, if_exists="replace", index=False)
+        conn.commit()
+    finally:
+        conn.close()
+
+    (db_path.parent / "quality_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def run_housing_etl(
     areas_df: pd.DataFrame,
     raw_listings_df: pd.DataFrame,
@@ -106,6 +123,8 @@ def run_housing_etl(
     report["missing_year_built_kept"] = int(clean["year_built"].isna().sum())
     report["clean_listings"] = len(clean)
 
+    # Edited by Maaz: save to SQLite and JSON before returning
+    _save_outputs(areas_df, clean, report, db_path)
     return clean, report
 
 def query_all_listings(db_path: Path) -> pd.DataFrame:
