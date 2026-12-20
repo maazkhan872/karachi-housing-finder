@@ -164,14 +164,19 @@ elif active_view == "3. Honest EDA Charts (Task 4)":
         "**How to read:** Each bar is one bedroom count. Taller means the typical home with that many "
         "bedrooms costs more. The bars start at zero, so heights can be compared fairly."
     )
-    # TODO (Task 4c): Scatter Plot 3 — Area (Sq Ft) vs Price (PKR Crore), colored by Neighborhood
-    # Hint:
-    #   fig, ax = plt.subplots(figsize=(10, 4.5))
-    #   sns.scatterplot(data=listings_df, x="sqft", y="price_crore", hue="area_name", s=110, ax=ax)
-    #   ax.legend(title="Neighborhood", loc="upper left")
-    #   st.pyplot(fig); plt.close(fig)
-    #   st.info("**How to read:** Every dot is 1 home. Further right = bigger; higher up = pricier.")
-
+        # Added by Maaz: Chart 3 - sqft vs price_crore, colored by neighborhood, legend titled "Neighborhood"
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    sns.scatterplot(data=listings_df, x="sqft", y="price_crore", hue="area_name", palette="colorblind", s=110, ax=ax)
+    ax.set_title("Area (Sq Ft) vs Price")
+    ax.set_xlabel("Area (Sq Ft)")
+    ax.set_ylabel("Price (PKR Crore)")
+    ax.legend(title="Neighborhood", loc="upper left")
+    st.pyplot(fig)
+    plt.close(fig)
+    st.info(
+        "**How to read:** Every dot is one home. Further right means a bigger home, higher up means a "
+        "pricier home, and the color shows the neighborhood. Dots far above the crowd are expensive for their size."
+    )
 else:
     st.subheader("Raw vs Clean ETL Audit")
     if st.button("Re-Run Repeatable ETL Pipeline", type="primary"):
