@@ -1,10 +1,3 @@
-"""
-Take-Home Exercise Starter: Pure Pandas + NumPy + SQLite service
-================================================================
-Fill in each `# TODO` below using the hints, then verify with:
-  pytest -v week2/day2/04_takehome_karachi_housing/tests/test_housing.py
-"""
-
 import json
 import sqlite3
 from pathlib import Path
@@ -46,11 +39,7 @@ def _remove_duplicate_listings(listings_df: pd.DataFrame) -> pd.DataFrame:
 
 # Added by Maaz: area_raw is messy (" dha phase 6 ", "DHA-6"), so clean it with AREA_MAP and attach area_id
 def _attach_areas(listings_df: pd.DataFrame, areas_df: pd.DataFrame) -> pd.DataFrame:
-    """Standardise area_raw into area_name and attach the matching area_id.
-
-    Raises ValueError if a spelling is not in AREA_MAP or has no row in areas_df,
-    so a new alias can never silently drop listings.
-    """
+  
     attached = listings_df.copy()
     attached["area_name"] = attached["area_raw"].astype(str).str.strip().str.lower().map(AREA_MAP)
     area_lookup = dict(zip(areas_df["area_name"], areas_df["area_id"]))
@@ -64,12 +53,7 @@ def _attach_areas(listings_df: pd.DataFrame, areas_df: pd.DataFrame) -> pd.DataF
 
 # Added by Maaz: drop prices <= 0 (-2.5), then outliers above Q3 + 1.5*IQR (999.0)
 def _drop_bad_prices(listings_df: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
-    """Drop impossible prices (<= 0), then outliers above Q3 + 1.5 * IQR.
 
-    The IQR limit is computed after the impossible prices are removed so that a
-    negative typo cannot pull Q1 down and distort the limit.
-    Returns (filtered_df, negative_prices_dropped, outlier_prices_dropped).
-    """
     positive = listings_df[listings_df["price_crore"] > 0]
     negative_dropped = len(listings_df) - len(positive)
 
@@ -84,7 +68,7 @@ def _drop_bad_prices(listings_df: pd.DataFrame) -> tuple[pd.DataFrame, int, int]
 
 # Added by Maaz: save the clean tables to SQLite (replace) and write quality_report.json next to the DB
 def _save_outputs(areas_df: pd.DataFrame, clean_df: pd.DataFrame, report: dict, db_path: Path) -> None:
-    """Replace the areas/listings tables and write quality_report.json next to the database."""
+  
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -104,7 +88,7 @@ def run_housing_etl(
     raw_listings_df: pd.DataFrame,
     db_path: Path,
 ) -> tuple[pd.DataFrame, dict]:
-        # Edited by Maaz: replaced the starter TODO with the real cleaning steps
+    # Edited by Maaz: replaced the starter TODO with the real cleaning steps
     report: dict = {"raw_listings": len(raw_listings_df)}
 
     deduped = _remove_duplicate_listings(raw_listings_df)
@@ -128,7 +112,7 @@ def run_housing_etl(
     return clean, report
 
 def query_all_listings(db_path: Path) -> pd.DataFrame:
-        # Edited by Maaz: INNER JOIN listings + areas on area_id, ordered by listing_id
+    # Edited by Maaz: INNER JOIN listings + areas on area_id, ordered by listing_id
     sql = """
         SELECT l.listing_id, l.title, a.area_name, a.zone,
                l.bedrooms, l.baths, l.sqft, l.price_crore, l.year_built
@@ -144,7 +128,7 @@ def query_all_listings(db_path: Path) -> pd.DataFrame:
 
 
 def query_area_summary(db_path: Path, min_listings: int = 1) -> pd.DataFrame:
-        # Edited by Maaz: INNER JOIN + GROUP BY area, keep areas with at least min_listings (parameterized HAVING)
+    # Edited by Maaz: INNER JOIN + GROUP BY area, keep areas with at least min_listings (parameterized HAVING)
     sql = """
         SELECT a.area_name, a.zone,
                COUNT(l.listing_id) AS listings_count,
@@ -164,7 +148,7 @@ def query_area_summary(db_path: Path, min_listings: int = 1) -> pd.DataFrame:
 
 
 def query_empty_areas(db_path: Path) -> pd.DataFrame:
-        # Edited by Maaz: LEFT JOIN + IS NULL finds areas with zero listings (Bahria Town)
+    # Edited by Maaz: LEFT JOIN + IS NULL finds areas with zero listings (Bahria Town)
     sql = """
         SELECT a.area_id, a.area_name, a.zone
         FROM areas AS a
@@ -185,19 +169,19 @@ def find_similar_homes(
     target_price_crore: float,
     top_n: int = 5,
 ) -> pd.DataFrame:
-       # Edited by Maaz: scale features 0..1, scale the target the same way, rank by Euclidean distance
-    # 1. Min-max scale bedrooms, sqft and price_crore so sqft does not drown out bedrooms
+    # Edited by Maaz: scale features 0..1, scale the target the same way, rank by Euclidean distance
+    # Min-max scale bedrooms, sqft and price_crore so sqft does not drown out bedrooms
     raw_matrix = listings_df[MATCH_FEATURE_COLS].to_numpy(dtype=np.float64)
     col_min = raw_matrix.min(axis=0)
     col_max = raw_matrix.max(axis=0)
     safe_span = np.where(col_max - col_min == 0, 1.0, col_max - col_min)
     norm_matrix = (raw_matrix - col_min) / safe_span
 
-    # 2. Scale the buyer's target with the exact same col_min and safe_span
+    # Scale the buyer's target with the exact same col_min and safe_span
     target_raw = np.array([float(target_bedrooms), float(target_sqft), float(target_price_crore)])
     target_norm = (target_raw - col_min) / safe_span
 
-    # 3. Euclidean distance per home, converted to a 0..100% match score
+    # Euclidean distance per home, converted to a 0..100% match score
     max_dist = float(np.sqrt(len(MATCH_FEATURE_COLS)))
     match_scores = []
     for home_vec in norm_matrix:
