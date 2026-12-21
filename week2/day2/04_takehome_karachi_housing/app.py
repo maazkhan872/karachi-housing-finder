@@ -1,19 +1,3 @@
-"""
-Take-Home Exercise Starter: Karachi Housing Finder (Streamlit UI)
-=================================================================
-Run: streamlit run week2/day2/04_takehome_karachi_housing/app.py
-
-REAL-WORLD PROBLEM STATEMENT:
-- A Karachi property portal receives messy housing listings with inconsistent neighborhood
-  names (" dha phase 6 ", "DHA-6", "gulshan"), duplicate listings, and typo prices (-2.5 Cr,
-  999 Cr). Homebuyers want to pick their preferred bedrooms, sq ft, and budget and instantly
-  see the closest matching homes, plus honest neighborhood and bedroom price charts.
-
-Work order:
-1. Complete Tasks 1-3 in `housing_service.py` until `pytest` passes green.
-2. Complete Task 4 (the 3 honest charts + "How to read" captions) in View 3 below.
-"""
-
 from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -35,14 +19,11 @@ DB_PATH = BASE_DIR / "data" / "cleaned" / "karachi_housing.db"
 st.set_page_config(page_title="Karachi Housing Finder (Take-Home)", layout="wide")
 st.title("Karachi Housing Finder — Week 2 Take-Home Exercise")
 st.caption(
-    "Scenario: Clean 23 messy Karachi property listings into SQLite (20 clean homes), "
-    "match homes by Bedrooms + Sq Ft + Budget, and build 3 honest charts with 'How to read' captions."
 )
 
 areas_raw_df = pd.read_csv(RAW_DIR / "areas.csv")
 listings_raw_df = pd.read_csv(RAW_DIR / "listings_raw.csv")
 
-# Step 1: Run student's ETL (shows a friendly TODO reminder until Task 1 is implemented)
 try:
     if "housing_report" not in st.session_state or not DB_PATH.exists():
         _, initial_report = run_housing_etl(areas_raw_df, listings_raw_df, DB_PATH)
@@ -118,13 +99,9 @@ elif active_view == "2. Neighborhood SQL Explorer":
 elif active_view == "3. Honest EDA Charts (Task 4)":
     st.subheader("Karachi Housing Market Charts")
    
-
-    # =========================================================================
-    # STUDENT TASK 4 WORKSPACE (Fill in the 3 charts below!)
-    # =========================================================================
     sns.set_theme(style="whitegrid")
 
-        # Added by Maaz: Chart 1 - median price by neighborhood, y-axis starts at 0, value labels on bars
+    # Added by Maaz Chart 1 - median price by neighborhood, y-axis starts at 0 value labels on bars
     median_by_area = (
         listings_df.groupby("area_name", as_index=False)["price_crore"]
         .median()
@@ -146,7 +123,7 @@ elif active_view == "3. Honest EDA Charts (Task 4)":
         "there costs more. The bars start at zero, so a bar twice as tall really is twice the price."
     )
 
-        # Added by Maaz: Chart 2 - median price by bedrooms (2, 3, 4, 5 Bed), y-axis starts at 0
+    # Added by Maaz: Chart 2 - median price by bedrooms (2, 3, 4, 5 Bed), y-axis starts at 0
     median_by_bed = listings_df.groupby("bedrooms", as_index=False)["price_crore"].median()
     median_by_bed["bed_label"] = median_by_bed["bedrooms"].astype(str) + " Bed"
     bed_order = [f"{n} Bed" for n in sorted(median_by_bed["bedrooms"].unique())]
@@ -161,10 +138,9 @@ elif active_view == "3. Honest EDA Charts (Task 4)":
     st.pyplot(fig)
     plt.close(fig)
     st.info(
-        "**How to read:** Each bar is one bedroom count. Taller means the typical home with that many "
-        "bedrooms costs more. The bars start at zero, so heights can be compared fairly."
     )
-        # Added by Maaz: Chart 3 - sqft vs price_crore, colored by neighborhood, legend titled "Neighborhood"
+  
+    # Added by Maaz: Chart 3 - sqft vs price_crore, colored by neighborhood, legend titled "Neighborhood"
     fig, ax = plt.subplots(figsize=(10, 4.5))
     sns.scatterplot(data=listings_df, x="sqft", y="price_crore", hue="area_name", palette="colorblind", s=110, ax=ax)
     ax.set_title("Area (Sq Ft) vs Price")
@@ -174,8 +150,6 @@ elif active_view == "3. Honest EDA Charts (Task 4)":
     st.pyplot(fig)
     plt.close(fig)
     st.info(
-        "**How to read:** Every dot is one home. Further right means a bigger home, higher up means a "
-        "pricier home, and the color shows the neighborhood. Dots far above the crowd are expensive for their size."
     )
 else:
     st.subheader("Raw vs Clean ETL Audit")
